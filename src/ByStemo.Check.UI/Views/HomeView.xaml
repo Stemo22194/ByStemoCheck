@@ -42,6 +42,10 @@
                         </StackPanel>
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" Text="Oltre ai controlli della cartella, Check confronta le pagine con i dati del cliente e con le cose da fare."/>
                     </StackPanel>
+                    <DockPanel x:Name="ScopePanel" Margin="0,16,0,0">
+                        <TextBlock Text="Consulenza di Scope" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <ComboBox x:Name="ScopeBox" MaxWidth="430" HorizontalAlignment="Left" MinWidth="300" AutomationProperties.Name="Consulenza di Scope" ToolTip="Check verifica anche se nel sito c'è ciò che hai concordato con il cliente" SelectionChanged="Scope_Changed"/>
+                    </DockPanel>
                     <TextBlock x:Name="ErrorText" Style="{StaticResource FieldError}" Margin="0,10,0,0" Text=""/>
                     <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,14,0,0">
                         <DockPanel>

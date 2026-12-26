@@ -16,9 +16,14 @@
                         <RadioButton x:Name="DeliveryRadio" GroupName="Why" IsChecked="True" Checked="Option_Changed"><StackPanel><TextBlock Text="Consegna di un lavoro"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Cosa è stato verificato"/></StackPanel></RadioButton>
                         <RadioButton x:Name="MeetingRadio" GroupName="Why" Margin="0,8,0,0" Checked="Option_Changed"><StackPanel><TextBlock Text="Primo incontro"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Cosa si può migliorare nel sito attuale"/></StackPanel></RadioButton>
                     </StackPanel>
+                    <TextBlock Style="{StaticResource Strong}" Text="Prima e dopo" Margin="0,20,0,8"/>
+                    <ComboBox x:Name="BeforeBox" AutomationProperties.Name="Confronto con un controllo precedente" ToolTip="Confronta questo sito con un altro controllo, per esempio quello del sito vecchio" SelectionChanged="Before_Changed"/>
                     <TextBlock Style="{StaticResource Strong}" Text="Cosa includere" Margin="0,20,0,8"/>
                     <CheckBox x:Name="PassedCheck" IsChecked="True" Content="Controlli a posto" Click="Option_Changed"/>
                     <CheckBox x:Name="IgnoredCheck" Margin="0,8,0,0" Content="Punti ignorati, con il motivo" Click="Option_Changed"/>
+                    <CheckBox x:Name="AgreedCheck" Margin="0,8,0,0" IsChecked="True" Content="Quanto concordato in Scope" Click="Option_Changed"/>
+                    <TextBlock Style="{StaticResource Strong}" Text="Palette" Margin="0,20,0,6"/>
+                    <StackPanel x:Name="PalettePanel" Orientation="Horizontal" Margin="-4,0,0,0"/>
                     <TextBlock Style="{StaticResource Strong}" Text="Una nota tua" Margin="0,20,0,8"/>
                     <TextBox x:Name="NoteBox" Style="{StaticResource Note}" Height="90" ui:Ui.Placeholder="Compare sotto l'introduzione" AutomationProperties.Name="Una nota tua" TextChanged="Note_Changed"/>
                     <TextBlock x:Name="SavedText" Margin="0,18,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>

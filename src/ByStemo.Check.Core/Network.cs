@@ -36,7 +36,7 @@ public sealed class LinkChecker : IDisposable
     internal static HttpClient NewClient(HttpMessageHandler handler)
     {
         var client = new HttpClient(handler) { Timeout = Patience };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Check/0.1)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; Check/0.2)");
         client.DefaultRequestHeaders.Accept.ParseAdd("text/html,*/*;q=0.8");
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("it,en;q=0.5");
         return client;

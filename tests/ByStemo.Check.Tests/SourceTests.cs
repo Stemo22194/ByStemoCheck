@@ -167,14 +167,19 @@ public sealed class FolderTests : IDisposable
 
 public sealed class NetworkTests : IDisposable
 {
-    private readonly HttpListener _server = new();
+    private readonly HttpListener _server;
     private readonly string _site;
     public NetworkTests()
     {
-        var port = Random.Shared.Next(20000, 60000);
-        _site = $"http://localhost:{port}/";
-        _server.Prefixes.Add(_site);
-        _server.Start();
+        // Windows keeps some ports for itself: another one is tried.
+        for (var attempt = 0; ; attempt++)
+        {
+            _site = $"http://localhost:{Random.Shared.Next(20000, 60000)}/";
+            _server = new();
+            _server.Prefixes.Add(_site);
+            try { _server.Start(); break; }
+            catch (HttpListenerException) when (attempt < 20) { }
+        }
         _ = Task.Run(async () =>
         {
             while (_server.IsListening)

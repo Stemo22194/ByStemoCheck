@@ -5,7 +5,7 @@ namespace ByStemo.Check.UI;
 
 public static class AppPaths
 {
-    private static readonly string? Moved = Environment.GetEnvironmentVariable("BYSTEMO_CHECK_DATA") is { Length: > 0 } folder ? folder : null;
+    private static readonly string? Moved = Environment.GetEnvironmentVariable("BYSTEMO_CHECK_DATA") is { Length: > 0 } folder ? Path.GetFullPath(folder) : null;
     private static string Under(Environment.SpecialFolder root, string name) => Path.Combine(Environment.GetFolderPath(root), "ByStemo", name);
 
     /// <summary>BYSTEMO_CHECK_DATA moves everything elsewhere, for tests.</summary>
@@ -13,6 +13,8 @@ public static class AppPaths
     /// <summary>Browser files are bulky and disposable, so they stay out of the roaming folder.</summary>
     public static string Cache { get; } = Moved != null ? Path.Combine(Moved, "cache") : Under(Environment.SpecialFolder.LocalApplicationData, "Check");
     public static string Documents { get; } = Moved != null ? Path.Combine(Moved, "documenti") : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    /// <summary>The archive of Scope. Only read.</summary>
+    public static string Scope { get; } = Path.Combine(Environment.GetEnvironmentVariable("BYSTEMO_SCOPE_DATA") is { Length: > 0 } scope ? scope : Under(Environment.SpecialFolder.ApplicationData, "Scope"), "data.db");
     /// <summary>Where Forge keeps its list of projects. Only read.</summary>
     public static string Forge { get; } = Environment.GetEnvironmentVariable("BYSTEMO_FORGE_DATA") is { Length: > 0 } forge ? forge : Under(Environment.SpecialFolder.ApplicationData, "Forge");
 }
@@ -44,6 +46,8 @@ public class Settings
     public string Company { get; set; } = "By Stemo";
     public string Contacts { get; set; } = "";
     public string? Logo { get; set; }
+    public string ReportPalette { get; set; } = "dynamic";
+    public string? ForgeProgram { get; set; }
     public string Reports { get; set; } = Path.Combine(AppPaths.Documents, "ByStemo Check", "Rapporti");
     public string Address { get; set; } = "";
     public string Folder { get; set; } = "";

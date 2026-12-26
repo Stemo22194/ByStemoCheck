@@ -24,6 +24,19 @@ public partial class SettingsWindow : Window
         DarkCheck.IsChecked = Skin.Dark;
         (CompanyBox.Text, ContactsBox.Text, FolderBox.Text) = (Settings.Company, Settings.Contacts, Settings.Reports);
         ShowLogo();
+        ScopeButton.Visibility = System.IO.File.Exists(AppPaths.Scope) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Scope_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Core.ScopeSource.Company(AppPaths.Scope) is not { } data) { MessageBox.Show(this, "In Scope non ci sono ancora dati dell'azienda.", "ByStemo Check", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            if (data.Name != "") CompanyBox.Text = data.Name;
+            if (data.Contacts != "") ContactsBox.Text = data.Contacts;
+            if (data.Logo != null) { Settings.Logo = data.Logo; ShowLogo(); }
+        }
+        catch (Core.CheckException ex) { MessageBox.Show(this, ex.Message, "ByStemo Check", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private static void Look(string palette, bool dark)

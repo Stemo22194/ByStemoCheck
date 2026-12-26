@@ -27,10 +27,13 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid x:Name="Counts" Margin="8,10,8,0"/>
                 <Border Grid.Row="1" BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,1" Padding="14,8">
+                    <StackPanel>
+                    <Border x:Name="AgreedBar" Background="{DynamicResource color-panel}" CornerRadius="6" Padding="3" Margin="0,0,0,8" Visibility="Collapsed"><RadioButton x:Name="AgreedRadio" Style="{StaticResource Segment}" GroupName="Groups" ToolTip="Le funzionalità della consulenza di Scope" Checked="Agreed_Checked"/></Border>
                     <DockPanel>
                         <ComboBox x:Name="AreaBox" Width="186" Height="30" AutomationProperties.Name="Area" SelectionChanged="Area_Changed"/>
                         <TextBlock x:Name="ChangeText" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
+                    </StackPanel>
                 </Border>
                 <ScrollViewer x:Name="Scroller" Grid.Row="2" ScrollChanged="List_Scrolled"><StackPanel x:Name="List" Margin="8,6,8,20" KeyDown="List_KeyDown"/></ScrollViewer>
             </Grid>

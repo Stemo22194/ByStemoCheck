@@ -13,6 +13,7 @@ public static class RuleBook
         new("segnaposto", Area.Contents, Fix, "Testo provvisorio rimasto", "Nessun testo provvisorio rimasto", "Nel sito è rimasto un testo provvisorio, al posto di quello vero.", "Sostituiscilo con il contenuto definitivo."),
         new("numero", Area.Contents, Fix, "Il link chiama un altro numero", "I link di chiamata usano il numero mostrato", "Toccando il numero di telefono ne parte uno diverso da quello scritto.", "Usa lo stesso numero nel testo e nel link."),
         new("dati", Area.Contents, Fix, "Dato diverso da quello del progetto", "Recapiti uguali ai dati del progetto", "Un recapito sul sito non corrisponde a quello comunicato.", "Correggi la pagina, oppure aggiorna il dato in Forge."),
+        new("chiusura", Area.Contents, Judge, "Giorno di chiusura diverso tra le pagine", "Il giorno di chiusura è lo stesso in tutte le pagine", "Il giorno di chiusura cambia da una pagina all'altra.", "Chiedi al cliente quale sia quello giusto e correggi le altre pagine."),
         new("da-fare", Area.Contents, Judge, "Cose da fare ancora aperte", "Nessuna cosa da fare rimasta in Forge", "Restano alcune lavorazioni da completare.", "Completa le voci e spuntale in Forge o in DA-FARE.md."),
 
         new("immagine", Area.Works, Fix, "Immagine non trovata", "Tutte le immagini si caricano", "Una foto non viene caricata e lascia uno spazio vuoto.", "Aggiungi il file o correggi il suo indirizzo."),

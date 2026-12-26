@@ -15,11 +15,19 @@ public partial class ReportView : UserControl
     private CheckResult? _result;
     private string? _saved, _target;
     private int _turn;
+    private bool _filling;
 
     public ReportView()
     {
         InitializeComponent();
         _pause.Tick += (_, _) => { _pause.Stop(); Draw(); };
+        foreach (var palette in Skin.Palettes)
+        {
+            var dot = new RadioButton { Style = Ui.Style("Swatch"), Background = new SolidColorBrush(Skin.Parse(palette.Accent)), ToolTip = palette.Name, GroupName = "ReportPalette", IsChecked = palette.Id == App.Settings.ReportPalette };
+            System.Windows.Automation.AutomationProperties.SetName(dot, "Palette del rapporto " + palette.Name);
+            dot.Checked += (_, _) => { App.Settings.ReportPalette = palette.Id; App.Settings.Save(); Draw(); };
+            PalettePanel.Children.Add(dot);
+        }
     }
 
     public void Show(CheckResult result)
@@ -27,8 +35,25 @@ public partial class ReportView : UserControl
         // A note written for one site must not end up in the report of another.
         if (_target != result.Target) { NoteBox.Text = ""; Saved(null); Sheets.Children.Clear(); }
         (_target, _result) = (result.Target, result);
+        AgreedCheck.Visibility = result.Agreed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FillBefore(result);
         Draw();
     }
+
+    private void FillBefore(CheckResult result)
+    {
+        var chosen = Before is { } b ? (b.Target, b.When) : default;
+        _filling = true;
+        BeforeBox.Items.Clear();
+        BeforeBox.Items.Add(new ComboBoxItem { Content = "Nessun confronto", IsSelected = true });
+        void Add(string text, CheckResult r) => BeforeBox.Items.Add(new ComboBoxItem { Content = text, Tag = r, IsSelected = (r.Target, r.When) == chosen });
+        if (App.Archive.First(result) is { } first && first.When < result.When) Add("Questo sito, " + HomeView.When(first.When).ToLowerInvariant(), first);
+        foreach (var other in App.Archive.List().Where(o => (o.Kind, o.Target) != (result.Kind, result.Target))) Add($"{other.Name}, {Names.Of(other.Kind).ToLowerInvariant()}, {HomeView.When(other.When).ToLowerInvariant()}", other);
+        _filling = false;
+    }
+
+    private CheckResult? Before => (BeforeBox.SelectedItem as ComboBoxItem)?.Tag as CheckResult;
+    private void Before_Changed(object sender, SelectionChangedEventArgs e) { if (!_filling && IsInitialized) Draw(); }
 
     private ReportOptions Options()
     {
@@ -39,6 +64,7 @@ public partial class ReportView : UserControl
         return new()
         {
             ForClient = ClientRadio.IsChecked == true, FirstMeeting = MeetingRadio.IsChecked == true, Passed = PassedCheck.IsChecked == true, Ignored = IgnoredCheck.IsChecked == true,
+            Agreed = AgreedCheck.IsChecked == true, Before = ClientRadio.IsChecked == true ? Before : null, Palette = App.Settings.ReportPalette,
             Note = NoteBox.Text, Company = App.Settings.Company, Contacts = App.Settings.Contacts, Logo = logo
         };
     }
@@ -87,15 +113,22 @@ public partial class ReportView : UserControl
         if (_result is not { } result) return;
         var options = Options();
         var folder = App.Settings.Reports;
-        try { Directory.CreateDirectory(folder); }
+        try { folder = Path.GetFullPath(folder); Directory.CreateDirectory(folder); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { folder = AppPaths.Documents; }
-        var name = string.Concat($"{(options.ForClient ? options.FirstMeeting ? "Analisi" : "Controllo" : "Elenco tecnico")} {result.Name} {result.When:yyyy-MM-dd}".Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
+        var name = string.Concat($"{(options.ForClient ? options.Before != null ? "Prima e dopo" : options.FirstMeeting ? "Analisi" : "Controllo" : "Elenco tecnico")} {(string.IsNullOrWhiteSpace(result.Client) ? result.Name : result.Client)} {result.When:yyyy-MM-dd}".Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
         var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Documento PDF|*.pdf", DefaultExt = ".pdf", FileName = name, InitialDirectory = folder, Title = "Salva il rapporto" };
         if (dialog.ShowDialog(owner) != true) return;
         try
         {
-            Report.Save(result, options, dialog.FileName);
-            Saved(dialog.FileName);
+            var file = dialog.FileName;
+            // Windows takes what follows a dot for an extension: "Sito v1.2" would not open as a PDF.
+            if (!file.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                file += ".pdf";
+                if (File.Exists(file) && MessageBox.Show(owner, $"{Path.GetFileName(file)} esiste già. Sostituirlo?", "ByStemo Check", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            }
+            Report.Save(result, options, file);
+            Saved(file);
         }
         catch (Exception ex)
         {

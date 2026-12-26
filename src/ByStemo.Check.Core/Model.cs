@@ -57,6 +57,9 @@ public class PageFacts
     public List<string> Failed { get; set; } = new();
     /// <summary>Other sites shown inside the page, such as maps and videos.</summary>
     public List<string> Frames { get; set; } = new();
+    /// <summary>Languages of the other versions of the page.</summary>
+    public List<string> Langs { get; set; } = new();
+    public bool Password { get; set; }
 
     public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     public static PageFacts Parse(string json) => JsonSerializer.Deserialize<PageFacts>(json, Json) ?? throw new CheckException("La pagina non ha risposto al controllo.");
@@ -91,6 +94,9 @@ public class SiteFacts
     /// <summary>Whether the whole site was visited, so that something missing is really missing.</summary>
     public bool Whole { get; init; } = true;
     public List<string> Notes { get; init; } = new();
+    /// <summary>Null when it was not looked for.</summary>
+    public bool? Sitemap { get; set; }
+    public bool? RobotsFile { get; set; }
 }
 
 // ---- What the user reads
@@ -131,6 +137,10 @@ public class CheckResult
     public Dictionary<string, string> Ignored { get; set; } = new();
     public List<string> Notes { get; set; } = new();
     public bool Repeated { get; set; }
+    /// <summary>The consultation of Scope it is compared with, if any.</summary>
+    public int? ScopeId { get; set; }
+    public string? Client { get; set; }
+    public List<Agreed> Agreed { get; set; } = new();
 
     public IEnumerable<Finding> Open(Severity severity) => Findings.Where(f => f.Info.Severity == severity && !Ignored.ContainsKey(f.Key));
     [JsonIgnore] public IEnumerable<Finding> Set => Findings.Where(f => Ignored.ContainsKey(f.Key));
@@ -149,6 +159,8 @@ public class CheckResult
             && (before.WholeSite || finding.Places.Any(p => before.Pages.Any(q => q.Id == p.Page)));
         Resolved = before.Resolved.Concat(before.Findings.Where(f => !before.Ignored.ContainsKey(f.Key) && Again(f)))
             .Where(f => !now.Contains(f.Key)).DistinctBy(f => f.Key).ToList();
+        // So does what the user has confirmed by looking.
+        foreach (var item in Agreed) item.ByUser = before.Agreed.FirstOrDefault(a => a.Name == item.Name)?.ByUser;
         // A reason given once stays, even if the problem goes away and comes back.
         foreach (var (key, reason) in before.Ignored) Ignored.TryAdd(key, reason);
     }

@@ -14,6 +14,10 @@ public class Archive(string folder)
     private static string Normal(SourceKind kind, string target) => kind == SourceKind.Online && Addresses.Parse(target) is { } uri
         ? $"{Addresses.Host(uri)}:{uri.Port}{Addresses.Id(uri)}" : target.TrimEnd('\\', '/').ToUpperInvariant();
 
+    /// <summary>The first check ever made of this target: it stays when the site is replaced by a new one at the same address.</summary>
+    public CheckResult? First(CheckResult result) => Read(FirstOf(FileOf(result.Kind, result.Target)));
+    private static string FirstOf(string file) => file[..^5] + ".prima";
+
     public CheckResult? Find(SourceKind kind, string target) => Read(FileOf(kind, target));
 
     public void Save(CheckResult result)
@@ -22,6 +26,7 @@ public class Archive(string folder)
         {
             Directory.CreateDirectory(folder);
             var file = FileOf(result.Kind, result.Target);
+            if (File.Exists(file) && !File.Exists(FirstOf(file))) File.Copy(file, FirstOf(file));
             File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(result, Json));
             File.Move(file + ".tmp", file, overwrite: true);
         }
@@ -33,7 +38,7 @@ public class Archive(string folder)
 
     public void Forget(CheckResult result)
     {
-        try { File.Delete(FileOf(result.Kind, result.Target)); }
+        try { var file = FileOf(result.Kind, result.Target); File.Delete(FirstOf(file)); File.Delete(file); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new CheckException("Non è stato possibile togliere il controllo.", ex); }
     }
 

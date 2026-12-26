@@ -154,6 +154,7 @@ async () => {
     ogTitle: meta('og:title'), ogImage: meta('og:image'), icon: !!document.querySelector('link[rel~="icon" i],link[rel="apple-touch-icon" i]'),
     text: (document.body?.innerText || '').slice(0, 200000), width: root.clientWidth, scrollWidth: root.scrollWidth, covered, loadMs: nav ? nav.loadEventEnd || nav.domContentLoadedEventEnd : 0,
     links, images, pale, small, wide, forms, marks, errors: [...new Set(heard.errors)], failed: heard.failed,
+    langs: [...document.querySelectorAll("link[rel~=alternate][hreflang]")].map((l) => l.hreflang).filter((l) => l !== "x-default"), password: !!document.querySelector("input[type=password]"),
     frames: [...document.querySelectorAll('iframe[src]')].map((f) => f.src).filter((u) => /^https?:/.test(u))
   });
 }

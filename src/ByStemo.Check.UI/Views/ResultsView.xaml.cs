@@ -15,7 +15,7 @@ namespace ByStemo.Check.UI.Views;
 
 public partial class ResultsView : UserControl
 {
-    private enum Group { Fix, Judge, Passed, Ignored, Resolved }
+    private enum Group { Fix, Judge, Passed, Ignored, Resolved, Agreed }
     private const int Tabs = 6;
     private static readonly string[] Reasons = { "È voluto", "Ci pensa il cliente", "Segnalazione sbagliata", "Rimandato" };
 
@@ -94,11 +94,17 @@ public partial class ResultsView : UserControl
         Count(Group.Ignored, "Ignorati", _result.Set.Count(), "color-text");
         if (_result.Repeated) Count(Group.Resolved, "Risolti", _result.Resolved.Count, "color-success");
 
+        AgreedBar.Visibility = _result.Agreed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AgreedRadio.Content = $"Concordato in Scope: {_result.Agreed.Count(a => a.Outcome == AgreedState.Found)} su {_result.Agreed.Count}";
+        _filling = true;
+        AgreedRadio.IsChecked = _group == Group.Agreed;
+        _filling = false;
         var fresh = _result.Findings.Count(f => f.New && !_result.Ignored.ContainsKey(f.Key));
         ChangeText.Text = _result.Repeated ? $"{Ui.Count(_result.Resolved.Count, "risolto", "risolti")}, {Ui.Count(fresh, "nuovo", "nuovi")}" : Home(_result.When);
 
         List.Children.Clear();
-        if (_group == Group.Passed)
+        if (_group == Group.Agreed) foreach (var item in _result.Agreed) List.Children.Add(AgreedItem(item));
+        else if (_group == Group.Passed)
         {
             foreach (var rule in _result.Passed.Select(RuleBook.Get).Where(r => Chosen == null || r.Area == Chosen))
                 List.Children.Add(new Border { Padding = new Thickness(10, 9, 10, 9), Child = Head("✓", "color-success", rule.Good, Names.Areas[rule.Area]) });
@@ -120,6 +126,45 @@ public partial class ResultsView : UserControl
         FillPages();
         _ = Page.SetMarks(Marks(numbers), _selected, false);
         Dispatcher.BeginInvoke(Join, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private void Agreed_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_filling) return;
+        (_group, _selected, _asking) = (Group.Agreed, null, null);
+        Fill();
+        Scroller.ScrollToTop();
+    }
+
+    private UIElement AgreedItem(Agreed a)
+    {
+        var (mark, color, text) = a.Outcome switch { AgreedState.Found => ("✓", "color-success", "Presente"), AgreedState.Missing => ("✕", "color-danger", "Manca"), _ => ("?", "color-warning", "Da confermare") };
+        var all = new StackPanel();
+        all.Children.Add(Head(mark, color, a.Name, $"{text}, {a.Priority.ToLowerInvariant()}"));
+        all.Children.Add(Ui.Label(a.ByUser != null ? "Lo hai confermato tu." : a.Why, null, new Thickness(30, 3, 0, 0)));
+        var actions = new WrapPanel { Margin = new Thickness(30, 6, 0, 0) };
+        void Say(string label, bool? value)
+        {
+            var b = new Button { Content = label, Height = 28, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 6, 0) };
+            AutomationProperties.SetName(b, $"{label}: {a.Name}");
+            b.Click += (_, _) => { a.ByUser = value; Changed?.Invoke(); Fill(); };
+            actions.Children.Add(b);
+        }
+        // Only the answers that would change something.
+        if (a.ByUser != null) Say("Torna al risultato di Check", null);
+        else
+        {
+            if (a.State != AgreedState.Found) Say("C'è", true);
+            if (a.State != AgreedState.Missing) Say("Manca", false);
+        }
+        if (a.Page != null && a.Page != _page && _result.Pages.Any(p => p.Id == a.Page))
+        {
+            var go = new Button { Content = "Mostra la pagina", Height = 28, Padding = new Thickness(10, 0, 10, 0) };
+            go.Click += (_, _) => Go(a.Page);
+            actions.Children.Add(go);
+        }
+        all.Children.Add(actions);
+        return new Border { Padding = new Thickness(10, 9, 10, 9), Child = all };
     }
 
     private static string Home(DateTime when) => "Controllo: " + HomeView.When(when).ToLowerInvariant();
@@ -215,6 +260,7 @@ public partial class ResultsView : UserControl
         else
         {
             if (Opening(places) is { } open) Action(open.Text, open.Act);
+            if (_result.Kind == SourceKind.Forge) Action("Apri in Forge", () => ForgeProgram.Open(Window.GetWindow(this)!, _result.Target));
             Action("Ignora", () => { _asking = f.Key; Fill(); });
         }
         panel.Children.Add(actions);
@@ -322,6 +368,7 @@ public partial class ResultsView : UserControl
     {
         if (_filling) return;
         _selected = _asking = null;
+        if (_group == Group.Agreed) _group = Group.Fix;
         Fill();
     }
 

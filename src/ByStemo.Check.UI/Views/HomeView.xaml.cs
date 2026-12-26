@@ -15,6 +15,9 @@ public partial class HomeView : UserControl
     private SourceKind _kind;
     private readonly Dictionary<Area, CheckBox> _areas = new();
 
+    private List<Consultation> _scope = new();
+    private bool _chosen, _filling;
+
     public event Action<CheckRequest>? StartRequested;
     public event Action<CheckResult>? OpenRequested;
 
@@ -27,6 +30,8 @@ public partial class HomeView : UserControl
             AreaPanel.Children.Add(_areas[area]);
         }
         (AddressBox.Text, FolderBox.Text, MaxBox.Text) = (App.Settings.Address, App.Settings.Folder, App.Settings.MaxPages.ToString());
+        AddressBox.TextChanged += (_, _) => Suggest();
+        ProjectList.SelectionChanged += (_, _) => Suggest();
         OnlineTab.IsChecked = true;
     }
 
@@ -46,6 +51,46 @@ public partial class HomeView : UserControl
         ForgePanel.Visibility = _kind == SourceKind.Forge ? Visibility.Visible : Visibility.Collapsed;
         ErrorText.Text = "";
         if (_kind == SourceKind.Forge) LoadProjects();
+        Suggest();
+    }
+
+    private void LoadScope()
+    {
+        try { _scope = ScopeSource.Read(AppPaths.Scope); }
+        catch (CheckException ex) { Log.Write("Archivio di Scope non letto", ex); _scope = new(); }
+        ScopePanel.Visibility = _scope.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var id = (ScopeBox.SelectedItem as ComboBoxItem)?.Tag as int?;
+        _filling = true;
+        ScopeBox.Items.Clear();
+        ScopeBox.Items.Add(new ComboBoxItem { Content = "Nessuna", IsSelected = true });
+        foreach (var c in _scope) ScopeBox.Items.Add(new ComboBoxItem { Content = c.Client == "" ? c.Title : $"{c.Client}, {c.Title}", Tag = c.Id, IsSelected = c.Id == id });
+        _filling = false;
+        Suggest();
+    }
+
+    private Consultation? Agreed => (ScopeBox.SelectedItem as ComboBoxItem)?.Tag is int id ? _scope.FirstOrDefault(c => c.Id == id) : null;
+
+    // The consultation of the same client is proposed, until the user chooses one.
+    private void Suggest()
+    {
+        if (_chosen || _scope.Count == 0) return;
+        var match = _kind switch
+        {
+            SourceKind.Online => ScopeSource.Match(_scope, _kind, AddressBox.Text, null),
+            SourceKind.Forge => ScopeSource.Match(_scope, _kind, "", ProjectList.SelectedItem is ListBoxItem item ? AutomationProperties.GetName(item) : null),
+            _ => null
+        };
+        _filling = true;
+        foreach (ComboBoxItem item in ScopeBox.Items) if (Equals(item.Tag as int?, match?.Id)) item.IsSelected = true;
+        _filling = false;
+    }
+
+    private void Scope_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling) return;
+        _chosen = true;
+        // Starting from the client: the address is already in Scope.
+        if (_kind == SourceKind.Online && AddressBox.Text.Trim() == "" && Agreed?.Website is { } site) AddressBox.Text = site;
     }
 
     private void LoadProjects()
@@ -76,6 +121,8 @@ public partial class HomeView : UserControl
 
     public void Refresh()
     {
+        _chosen = false;
+        LoadScope();
         if (_kind == SourceKind.Forge) LoadProjects();
         RecentList.Children.Clear();
         var recent = App.Archive.List();
@@ -158,13 +205,13 @@ public partial class HomeView : UserControl
         if (areas.Count == 0) { ErrorText.Text = "Scegli almeno un'area da controllare."; return; }
         Remember();
         App.Settings.Save();
-        StartRequested?.Invoke(new(_kind, target, areas, _kind != SourceKind.Online || whole, max));
+        StartRequested?.Invoke(new(_kind, target, areas, _kind != SourceKind.Online || whole, max, Agreed));
     }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog { Title = _kind == SourceKind.Forge ? "Scegli la cartella del progetto Forge" : "Scegli la cartella del sito" };
-        if (_kind == SourceKind.Folder && Directory.Exists(FolderBox.Text)) dialog.InitialDirectory = FolderBox.Text;
+        if (_kind == SourceKind.Folder && Path.IsPathFullyQualified(FolderBox.Text) && Directory.Exists(FolderBox.Text)) dialog.InitialDirectory = Path.GetFullPath(FolderBox.Text);
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Take(dialog.FolderName);
     }
 
@@ -172,7 +219,7 @@ public partial class HomeView : UserControl
     {
         if (_kind != SourceKind.Forge) { Choose(SourceKind.Folder); FolderBox.Text = folder; ErrorText.Text = ""; return; }
         if (!File.Exists(Path.Combine(folder, "forge.json"))) { ErrorText.Text = "Questa cartella non è un progetto creato con Forge: manca forge.json."; return; }
-        StartRequested?.Invoke(new(SourceKind.Forge, folder, _areas.Where(a => a.Value.IsChecked == true).Select(a => a.Key).DefaultIfEmpty(Area.Contents).ToList()));
+        StartRequested?.Invoke(new(SourceKind.Forge, folder, _areas.Where(a => a.Value.IsChecked == true).Select(a => a.Key).DefaultIfEmpty(Area.Contents).ToList(), Agreed: Agreed));
     }
 
     private static string? Dropped(DragEventArgs e) => e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files && Directory.Exists(files[0]) ? files[0] : null;

@@ -63,6 +63,8 @@ public static class Addresses
 public class Robots
 {
     private readonly List<(string Path, bool Allow)> _rules = new();
+    /// <summary>The file says where the map of the site is.</summary>
+    public bool Sitemap { get; private set; }
 
     public static Robots Parse(string text)
     {
@@ -74,6 +76,7 @@ public class Robots
             var colon = line.IndexOf(':');
             if (colon < 0) continue;
             var (name, value) = (line[..colon].Trim().ToLowerInvariant(), line[(colon + 1)..].Trim());
+            if (name == "sitemap") { robots.Sitemap = true; continue; }
             if (name == "user-agent")
             {
                 ours = header && ours || value == "*";

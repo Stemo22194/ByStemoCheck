@@ -172,6 +172,14 @@ public class Analyzer
                 foreach (var page in twins) Add("titolo-doppio", twins.Key, $"{twins.Count()} pagine si chiamano \"{Short(twins.Key)}\".", At(page, null, "<title>", false, "<title"));
         }
 
+        var days = _site.Pages.Select(p => (Page: p, Days: Closing.Find(p.Desktop.Text))).Where(x => x.Days.Count > 0).ToList();
+        if (days.Count > 1)
+        {
+            Look("chiusura");
+            if (days.Select(x => string.Join(" e ", x.Days)).Distinct().Count() > 1)
+                foreach (var (page, list) in days) Add("chiusura", "", string.Join(", ", days.Select(x => $"{x.Page.Label}: {string.Join(" e ", x.Days)}").Take(4)) + ".", At(page, null, "chiuso " + string.Join(" e ", list), false, "chius", "Chius"));
+        }
+
         // Without a whole visit the footer of the page looked at still says a lot.
         Look("piva"); Look("privacy");
         var numbers = _site.Pages.SelectMany(p => Vat.Find(p.Desktop.Text).Select(n => (Page: p, Number: n))).ToList();
@@ -275,6 +283,18 @@ public static class Phones
     }
     public static IEnumerable<string> All(string text) => Number.Matches(text).Select(m => Clean(m.Value));
     public static string? In(string text) => Number.Match(text) is { Success: true } m ? Clean(m.Value) : null;
+}
+
+/// <summary>The weekly closing day, when it is written with the word. Opening hours take too many forms to be compared.</summary>
+public static class Closing
+{
+    private static readonly string[] Days = { "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica" };
+    private const string Day = "(luned|marted|mercoled|gioved|venerd|sabat|domenic)(?:ì|i'?|í|o|a)";
+    private static readonly Regex After = new(@"\bchius[oaie]\s*(?:il|la|di|:|tutti i|tutte le)?\s*" + Day + @"\b(?:\s*(?:e|,)\s*(?:il |la )?" + Day + @"\b)?", RegexOptions.IgnoreCase);
+    private static readonly Regex Before = new(@"\b" + Day + @"\s*[:\-–]?\s*(?:giorno di )?(?:chiuso|chiusura|riposo)\b", RegexOptions.IgnoreCase);
+
+    public static List<string> Find(string text) => After.Matches(text).Concat(Before.Matches(text)).SelectMany(m => m.Groups.Values.Skip(1)).Where(g => g.Success)
+        .Select(g => Days.First(d => d.StartsWith(g.Value.ToLowerInvariant()))).Distinct().OrderBy(d => Array.IndexOf(Days, d)).ToList();
 }
 
 public static class Vat

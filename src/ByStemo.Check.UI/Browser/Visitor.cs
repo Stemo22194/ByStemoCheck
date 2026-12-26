@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace ByStemo.Check.UI.Browser;
 
-public record CheckRequest(SourceKind Kind, string Target, IReadOnlyList<Area> Areas, bool WholeSite = true, int MaxPages = 40);
+public record CheckRequest(SourceKind Kind, string Target, IReadOnlyList<Area> Areas, bool WholeSite = true, int MaxPages = 40, Consultation? Agreed = null);
 
 /// <summary>The site answers with a test for humans. Check does not try to pass it.</summary>
 public class BlockedException(string host) : CheckException($"{host} ha risposto con una verifica per visitatori umani.");
@@ -46,6 +46,11 @@ public class Visitor : Grid
             var (site, name) = request.Kind == SourceKind.Online ? await OnlineAsync(request, progress, cancel) : await FolderAsync(request, progress, cancel);
             var result = await Task.Run(() => Analyzer.Run(site, request.Areas.ToList(), DateTime.Now), cancel);
             (result.Target, result.Name, result.WholeSite, result.MaxPages) = (request.Target, name, request.WholeSite, request.MaxPages);
+            if (request.Agreed is { } agreed)
+            {
+                (result.ScopeId, result.Client) = (agreed.Id, agreed.Client);
+                result.Agreed = Agreements.Judge(site, result, agreed.Features);
+            }
             return result;
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ObjectDisposedException)
@@ -69,6 +74,7 @@ public class Visitor : Grid
         var folder = _folder = await Task.Run(() => FolderSource.Open(request.Target, request.Kind == SourceKind.Forge), cancel);
         var pages = folder.Pages.Take(FolderPages).ToList();
         var site = new SiteFacts { Kind = request.Kind, Folder = folder };
+        (site.Sitemap, site.RobotsFile) = (folder.Files.Any(f => f.StartsWith("sitemap", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)), folder.Files.Contains("robots.txt"));
         if (folder.Pages.Count > pages.Count) site.Notes.Add($"La cartella contiene {folder.Pages.Count} pagine: sono state controllate le prime {pages.Count}.");
         var steps = pages.Count + 2;
         progress.Report(new("", 1, steps, folder.Forge != null ? "Dati del progetto e file" : $"{folder.Files.Count} file della cartella"));
@@ -154,6 +160,11 @@ public class Visitor : Grid
         if (left > 0) site.Notes.Add($"Il sito ha altre pagine: il controllo si è fermato a {request.MaxPages}, il limite scelto.");
         if (kept > 0) site.Notes.Add($"{Ui.Count(kept, "pagina non è stata visitata", "pagine non sono state visitate")}, perché il sito lo chiede in robots.txt.");
         await FollowAsync(site, links, robots, progress, site.Pages.Count + 2, cancel);
+        if (request.Agreed != null)
+        {
+            site.Sitemap = robots.Sitemap || await links.StateAsync(new Uri(home, "/sitemap.xml"), cancel) == LinkState.Good;
+            site.RobotsFile = await links.StateAsync(new Uri(home, "/robots.txt"), cancel) == LinkState.Good;
+        }
         // Some sites have the icon without saying it in the page.
         if (site.Pages.Any(p => !p.Desktop.Icon) && await links.StateAsync(new Uri(home, "/favicon.ico"), cancel) == LinkState.Good) foreach (var page in site.Pages) page.Desktop.Icon = true;
         return (site, Addresses.Host(home));

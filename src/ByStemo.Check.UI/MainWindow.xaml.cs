@@ -107,7 +107,16 @@ public partial class MainWindow : Window
     private void Again_Click(object sender, RoutedEventArgs e) => Again();
     private void Again()
     {
-        if (_result is { } r) _ = CheckAsync(new(r.Kind, r.Target, r.Areas, r.WholeSite, r.MaxPages));
+        if (_result is { } r) _ = CheckAsync(new(r.Kind, r.Target, r.Areas, r.WholeSite, r.MaxPages, Consultation(r)));
+    }
+
+    /// <summary>As it is now in Scope: something may have been added in the meantime. Without Scope, as it was.</summary>
+    private static Consultation? Consultation(CheckResult r)
+    {
+        if (r.ScopeId is not { } id) return null;
+        try { if (ScopeSource.Read(AppPaths.Scope).FirstOrDefault(c => c.Id == id) is { } now) return now; }
+        catch (CheckException ex) { Log.Write("Archivio di Scope non letto", ex); }
+        return new(id, "", r.Client ?? "", "", null, default, r.Agreed.Select(a => new ScopeFeature(a.Name, a.Priority)).ToList());
     }
 
     private void Report_Click(object sender, RoutedEventArgs e)

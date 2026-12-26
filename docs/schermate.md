@@ -13,7 +13,7 @@ Il terzo programma della suite: Scope definisce il lavoro, Forge lo prepara, Che
 | Si indica | un dominio o una pagina | la cartella del sito | un progetto con `forge.json` |
 | Quanto controlla | tutto il sito, fino a un numero di pagine, o solo quella pagina | le pagine nella cartella | le pagine del progetto |
 | In più | certificato, HTTPS, servizi caricati prima del consenso | file riservati, posizione per riga | confronto con i dati del cliente e con `DA-FARE.md` |
-| "Apri" porta a | pagina nel browser | file nell'editor | file nell'editor |
+| "Apri" porta a | pagina nel browser | file nell'editor | file nell'editor o progetto in Forge |
 
 ## Le schermate
 
@@ -40,19 +40,17 @@ Stesso design system, caratteri e palette di Scope e Forge, in chiaro e scuro. C
 
 ## Fuori dalla prima versione
 
-- Confronto con le funzionalità concordate in Scope.
-- Rapporto prima e dopo tra il vecchio sito e quello nuovo.
 - Controlli periodici: sono il compito di Care.
 
 ## Differenze dal prototipo
 
-- Gli orari diversi tra due pagine non si controllano: non c'è un modo affidabile di riconoscerli.
+- Degli orari si confronta solo il giorno di chiusura: il resto si scrive in troppi modi.
 - I link rotti uguali in più pagine sono un punto solo, con l'elenco delle pagine.
 - La velocità c'è, solo per i siti online: segnala le pagine che superano 4 secondi.
-- Da un progetto Forge si apre il file, non il progetto: Forge oggi non accetta un progetto da un altro programma.
 
-## Dopo la versione 0.1
+## Versione 0.2
 
-- Funzionalità concordate in Scope.
-- Apertura diretta in Forge.
-- Dati dell'azienda ripresi da Scope.
+- **Scope:** confronto con le funzionalità concordate, indirizzo del cliente, dati dell'azienda per il rapporto. L'archivio è aperto in sola lettura.
+- **Rapporto:** stesso linguaggio dei documenti di Scope, con copertina scura, monogramma, bande diagonali e schede bianche. Le tre palette del design system. Una barra per area mostra i controlli aperti e quelli a posto.
+- **Prima e dopo:** confronto tra due controlli, anche dello stesso indirizzo dopo il rifacimento.
+- **Forge:** apertura diretta del progetto.
