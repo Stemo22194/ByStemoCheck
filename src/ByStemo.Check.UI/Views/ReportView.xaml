@@ -1,0 +1,33 @@
+<UserControl x:Class="ByStemo.Check.UI.Views.ReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ByStemo.Check.UI">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Background="{DynamicResource color-surface}" BorderBrush="{DynamicResource color-border}" BorderThickness="0,0,1,0">
+            <ScrollViewer>
+                <StackPanel Margin="20,22">
+                    <TextBlock Style="{StaticResource Heading}" FontSize="20" Text="Rapporto"/>
+                    <TextBlock Style="{StaticResource Strong}" Text="Per chi è" Margin="0,20,0,8"/>
+                    <RadioButton x:Name="ClientRadio" GroupName="Who" IsChecked="True" Checked="Option_Changed"><StackPanel><TextBlock Text="Per il cliente"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Parole semplici, senza codice"/></StackPanel></RadioButton>
+                    <RadioButton GroupName="Who" Margin="0,8,0,0" Checked="Option_Changed"><StackPanel><TextBlock Text="Per te"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="File, righe e correzioni"/></StackPanel></RadioButton>
+                    <StackPanel x:Name="PurposePanel">
+                        <TextBlock Style="{StaticResource Strong}" Text="A cosa serve" Margin="0,20,0,8"/>
+                        <RadioButton x:Name="DeliveryRadio" GroupName="Why" IsChecked="True" Checked="Option_Changed"><StackPanel><TextBlock Text="Consegna di un lavoro"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Cosa è stato verificato"/></StackPanel></RadioButton>
+                        <RadioButton x:Name="MeetingRadio" GroupName="Why" Margin="0,8,0,0" Checked="Option_Changed"><StackPanel><TextBlock Text="Primo incontro"/><TextBlock Style="{StaticResource Muted}" FontSize="12" Text="Cosa si può migliorare nel sito attuale"/></StackPanel></RadioButton>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Strong}" Text="Cosa includere" Margin="0,20,0,8"/>
+                    <CheckBox x:Name="PassedCheck" IsChecked="True" Content="Controlli a posto" Click="Option_Changed"/>
+                    <CheckBox x:Name="IgnoredCheck" Margin="0,8,0,0" Content="Punti ignorati, con il motivo" Click="Option_Changed"/>
+                    <TextBlock Style="{StaticResource Strong}" Text="Una nota tua" Margin="0,20,0,8"/>
+                    <TextBox x:Name="NoteBox" Style="{StaticResource Note}" Height="90" ui:Ui.Placeholder="Compare sotto l'introduzione" AutomationProperties.Name="Una nota tua" TextChanged="Note_Changed"/>
+                    <TextBlock x:Name="SavedText" Margin="0,18,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>
+                    <Button x:Name="OpenButton" Margin="0,8,0,0" HorizontalAlignment="Left" Content="Apri il PDF" Click="Open_Click" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <ScrollViewer Grid.Column="1" x:Name="Scroller" Background="{DynamicResource color-canvas}" Focusable="True" AutomationProperties.Name="Anteprima del rapporto">
+            <StackPanel x:Name="Sheets" Margin="28,28,28,8" MaxWidth="760"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

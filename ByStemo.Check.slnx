@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ByStemo.Check.Core/ByStemo.Check.Core.csproj" />
+    <Project Path="src/ByStemo.Check.UI/ByStemo.Check.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ByStemo.Check.Tests/ByStemo.Check.Tests.csproj" />
+  </Folder>
+</Solution>

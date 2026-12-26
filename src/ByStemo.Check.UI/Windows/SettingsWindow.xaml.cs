@@ -1,0 +1,58 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace ByStemo.Check.UI.Windows;
+
+public partial class SettingsWindow : Window
+{
+    private static Settings Settings => App.Settings;
+
+    public SettingsWindow()
+    {
+        InitializeComponent();
+        Ui.TintCaption(this);
+        foreach (var palette in Skin.Palettes)
+        {
+            var dot = new RadioButton { Style = Ui.Style("Swatch"), Background = new SolidColorBrush(Skin.Parse(palette.Accent)), ToolTip = palette.Name, GroupName = "Palette", IsChecked = palette == Skin.Current };
+            AutomationProperties.SetName(dot, "Palette " + palette.Name);
+            dot.Checked += (_, _) => Look(palette.Id, Skin.Dark);
+            PalettePanel.Children.Add(dot);
+        }
+        DarkCheck.IsChecked = Skin.Dark;
+        (CompanyBox.Text, ContactsBox.Text, FolderBox.Text) = (Settings.Company, Settings.Contacts, Settings.Reports);
+        ShowLogo();
+    }
+
+    private static void Look(string palette, bool dark)
+    {
+        Skin.Apply(palette, dark);
+        (Settings.Palette, Settings.Dark) = (palette, dark);
+    }
+
+    private void Look_Changed(object sender, RoutedEventArgs e) => Look(Skin.Current.Id, DarkCheck.IsChecked == true);
+    private void ShowLogo() => (LogoBox.Text, NoLogoButton.IsEnabled) = (Settings.Logo ?? "", Settings.Logo != null);
+    private void NoLogo_Click(object sender, RoutedEventArgs e) { Settings.Logo = null; ShowLogo(); }
+
+    private void Logo_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Immagini|*.png;*.jpg;*.jpeg", Title = "Scegli il logo" };
+        if (dialog.ShowDialog(this) == true) { Settings.Logo = dialog.FileName; ShowLogo(); }
+    }
+
+    private void Folder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Cartella proposta per i PDF" };
+        if (dialog.ShowDialog(this) == true) FolderBox.Text = Settings.Reports = dialog.FolderName;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        Settings.Company = CompanyBox.Text.Trim() is { Length: > 0 } name ? name : "By Stemo";
+        Settings.Contacts = ContactsBox.Text.Trim();
+        Settings.Save();
+    }
+}

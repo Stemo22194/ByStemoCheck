@@ -1,0 +1,31 @@
+<Window x:Class="ByStemo.Check.UI.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ByStemo.Check.UI"
+        Title="Impostazioni" Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Style="{StaticResource AppWindow}">
+    <StackPanel Margin="24,20,24,22">
+        <TextBlock Style="{StaticResource Heading}" Text="Aspetto"/>
+        <DockPanel Margin="0,12,0,0">
+            <CheckBox x:Name="DarkCheck" DockPanel.Dock="Right" Content="Tema scuro" VerticalAlignment="Center" Click="Look_Changed"/>
+            <TextBlock Text="Palette" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <StackPanel x:Name="PalettePanel" Orientation="Horizontal"/>
+        </DockPanel>
+        <TextBlock Style="{StaticResource Heading}" Text="Rapporti" Margin="0,24,0,0"/>
+        <TextBlock Text="Nome" Margin="0,12,0,5"/>
+        <TextBox x:Name="CompanyBox" AutomationProperties.Name="Nome"/>
+        <TextBlock Text="Recapiti, in fondo a ogni pagina" Margin="0,12,0,5"/>
+        <TextBox x:Name="ContactsBox" ui:Ui.Placeholder="Email, telefono, partita IVA" AutomationProperties.Name="Recapiti"/>
+        <TextBlock Text="Logo, al posto del nome in alto" Margin="0,12,0,5"/>
+        <DockPanel>
+            <Button x:Name="NoLogoButton" DockPanel.Dock="Right" Content="Togli" Margin="8,0,0,0" Click="NoLogo_Click"/>
+            <Button DockPanel.Dock="Right" Content="Scegli" Margin="8,0,0,0" Click="Logo_Click"/>
+            <TextBox x:Name="LogoBox" IsReadOnly="True" ui:Ui.Placeholder="Nessun logo" AutomationProperties.Name="Logo"/>
+        </DockPanel>
+        <TextBlock Text="Cartella proposta per i PDF" Margin="0,12,0,5"/>
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Scegli" Margin="8,0,0,0" Click="Folder_Click"/>
+            <TextBox x:Name="FolderBox" IsReadOnly="True" AutomationProperties.Name="Cartella dei rapporti"/>
+        </DockPanel>
+        <Button Style="{StaticResource PrimaryButton}" Content="Chiudi" IsDefault="True" IsCancel="True" HorizontalAlignment="Right" Margin="0,24,0,0"/>
+    </StackPanel>
+</Window>

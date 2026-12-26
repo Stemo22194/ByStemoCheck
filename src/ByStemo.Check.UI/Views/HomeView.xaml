@@ -1,0 +1,60 @@
+<UserControl x:Class="ByStemo.Check.UI.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ByStemo.Check.UI">
+    <ScrollViewer>
+        <StackPanel MaxWidth="900" Margin="40,44,40,40">
+            <TextBlock Style="{StaticResource Heading}" FontSize="30" Text="Cosa controlliamo?" Margin="0,0,0,20"/>
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="OnlineTab" Style="{StaticResource SourceTab}" GroupName="Source" Content="Sito online" Tag="0" Checked="Source_Checked"/>
+                <RadioButton x:Name="FolderTab" Style="{StaticResource SourceTab}" GroupName="Source" Content="Cartella" Tag="1" Checked="Source_Checked" Margin="4,0"/>
+                <RadioButton x:Name="ForgeTab" Style="{StaticResource SourceTab}" GroupName="Source" Content="Progetto Forge" Tag="2" Checked="Source_Checked"/>
+            </StackPanel>
+            <Border Background="{DynamicResource color-surface}" CornerRadius="0,9,9,9" Padding="22" AllowDrop="True" DragOver="Panel_DragOver" Drop="Panel_Drop">
+                <StackPanel>
+                    <StackPanel x:Name="OnlinePanel">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" Padding="20,0" Margin="10,0,0,0" Content="Controlla" Click="Start_Click"/>
+                            <TextBox x:Name="AddressBox" Height="44" FontSize="16" Padding="12,0" ui:Ui.Placeholder="www.esempio.it" AutomationProperties.Name="Indirizzo del sito o della pagina" KeyDown="Box_KeyDown"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,14,0,0">
+                            <RadioButton x:Name="WholeRadio" GroupName="Scope" Content="Tutto il sito, fino a" IsChecked="True" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MaxBox" Width="52" Margin="8,0" HorizontalContentAlignment="Center" Padding="4,0" AutomationProperties.Name="Numero massimo di pagine" IsEnabled="{Binding IsChecked, ElementName=WholeRadio}"/>
+                            <TextBlock Text="pagine" VerticalAlignment="Center" Margin="0,0,26,0"/>
+                            <RadioButton GroupName="Scope" Content="Solo questa pagina" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" Text="Check visita le pagine pubbliche come un visitatore, una alla volta. Non invia form e non entra nelle aree riservate."/>
+                    </StackPanel>
+                    <StackPanel x:Name="FolderPanel" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" Padding="20,0" Margin="8,0,0,0" Content="Controlla" Click="Start_Click"/>
+                            <Button DockPanel.Dock="Right" Height="44" Margin="10,0,0,0" Content="Sfoglia" Click="Browse_Click"/>
+                            <TextBox x:Name="FolderBox" Height="44" FontSize="15" Padding="12,0" ui:Ui.Placeholder="C:\Siti\nome-del-sito" AutomationProperties.Name="Cartella del sito" KeyDown="Box_KeyDown"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" Text="Puoi anche trascinare qui la cartella. Check la legge senza modificarla. Certificato e tempi reali si vedono solo dal sito online."/>
+                    </StackPanel>
+                    <StackPanel x:Name="ForgePanel" Visibility="Collapsed">
+                        <ListBox x:Name="ProjectList" MaxHeight="230" Margin="-4,0" AutomationProperties.Name="Progetti Forge" MouseDoubleClick="Project_DoubleClick"/>
+                        <TextBlock x:Name="NoProjects" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Forge non ha ancora progetti recenti. Puoi sceglierne uno dalla sua cartella."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button x:Name="ForgeStart" Style="{StaticResource PrimaryButton}" Height="36" Padding="18,0" Margin="0,0,8,0" Content="Controlla" Click="Start_Click"/>
+                            <Button Height="36" Content="Apri un altro progetto" Click="Browse_Click"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" Text="Oltre ai controlli della cartella, Check confronta le pagine con i dati del cliente e con le cose da fare."/>
+                    </StackPanel>
+                    <TextBlock x:Name="ErrorText" Style="{StaticResource FieldError}" Margin="0,10,0,0" Text=""/>
+                    <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,14,0,0">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Strong}" Text="Controlla" Margin="0,1,18,0"/>
+                            <WrapPanel x:Name="AreaPanel" Margin="0,0,0,-8"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <StackPanel x:Name="RecentPanel" Margin="0,36,0,0">
+                <TextBlock Style="{StaticResource Heading}" FontSize="17" Text="Controlli recenti" Margin="0,0,0,8"/>
+                <StackPanel x:Name="RecentList"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
