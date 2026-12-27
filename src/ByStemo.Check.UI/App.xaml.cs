@@ -9,6 +9,8 @@ public partial class App : Application
     public static Settings Settings { get; private set; } = null!;
     public static Archive Archive { get; } = new(Path.Combine(AppPaths.Data, "controlli"));
 
+    public static ModelLibrary Models { get; } = new(AppPaths.Models, Log.Write);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

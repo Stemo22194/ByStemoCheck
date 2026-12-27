@@ -46,7 +46,19 @@ I tempi di apertura dipendono anche dalla tua connessione.
 
 ## Il rapporto
 
-Il nome, i recapiti e il logo si impostano una volta, con il pulsante in alto a destra: "Riprendi da Scope" li copia da lì. Il rapporto usa l'identità By Stemo, in una delle tre palette. La nota vale solo per il rapporto aperto. Se escludi i punti ignorati, il rapporto dice comunque quanti sono.
+Il nome, i recapiti e il logo si impostano una volta, con il pulsante in alto a destra: "Riprendi da Scope" li copia da lì. La nota vale solo per il rapporto aperto. Se escludi i punti ignorati, il rapporto dice comunque quanti sono.
+
+### Il modello
+
+Il modello decide l'aspetto del rapporto. All'inizio c'è **Standard**, neutro e senza marchi: compaiono solo il nome e il logo delle tue impostazioni. Nelle impostazioni puoi:
+
+- **Personalizza:** crea un modello tuo con intestazione, logo, motto, colori, caratteri e riga in fondo. L'anteprima si aggiorna mentre scrivi.
+- **Importa:** un file `.modello`, oppure la tua carta intestata in PDF (vale la prima pagina), PNG, JPG o SVG. La carta sta sotto ogni pagina; indichi quanto spazio lasciare in alto e in basso.
+- **Esporta:** salva il modello in un file, per un altro computer o un collega.
+
+I modelli sono in comune con Scope, in `%APPDATA%\ByStemo\Modelli`. Titoli dei documenti, prossimi passi e spazio per la firma valgono solo in Scope e si cambiano da lì.
+
+Il modello By Stemo, con il marchio e le bande diagonali, compare solo se il nome nelle impostazioni è "By Stemo".
 
 ### Prima e dopo
 

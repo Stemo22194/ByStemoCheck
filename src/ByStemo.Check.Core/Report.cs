@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -17,28 +18,35 @@ public class ReportOptions
     public bool Agreed { get; set; } = true;
     public CheckResult? Before { get; set; }
     public string Note { get; set; } = "";
-    public string Company { get; set; } = "By Stemo";
+    public string Company { get; set; } = "";
     public string Contacts { get; set; } = "";
+    /// <summary>The logo of the studio, for the models that do not have their own.</summary>
     public byte[]? Logo { get; set; }
-    /// <summary>core, dynamic or signature.</summary>
+    public DocumentModel Model { get; set; } = DocumentModel.Standard();
+    /// <summary>core, dynamic or signature, for the models that follow it.</summary>
     public string Palette { get; set; } = "dynamic";
 }
 
-/// <summary>The report, in the same language as the documents of Scope: dark cover with the diagonal bands, white cards on paper.</summary>
+/// <summary>The report, in the same language as the documents of Scope: the cover of the model, then white cards on paper.</summary>
 public static class Report
 {
-    private sealed record Look(string Primary, string Paper, string Accent, string Secondary, string Muted, string Border, string Faint);
+    /// <summary>The model with its colours worked out and the logo to print.</summary>
+    private sealed record Look(DocumentModel Model, DocumentLook Colors, byte[]? Logo)
+    {
+        public string Primary => Colors.Primary;
+        public string Paper => Colors.Paper;
+        public string Accent => Colors.Accent;
+        public string Secondary => Colors.Secondary;
+        public string Muted => Colors.Muted;
+        public string Border => Colors.Border;
+        public string OnDark => Colors.OnPrimaryMuted;
+        public string Display => Model.TitleFont;
+        public bool OnLetterhead => Model.Cover == CoverStyle.CartaIntestata;
+    }
 
-    private const string Display = "Manrope", Red = "#B3261E", Amber = "#B26A0B", OnDark = "#C9CBD1", White = "#FFFFFF";
+    private const string Red = "#B3261E", Amber = "#B26A0B", White = "#FFFFFF";
     private const float Side = 42;
     private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
-
-    private static Look LookFor(string palette) => palette switch
-    {
-        "core" => new("#17191E", "#F4F4F1", "#4778E8", "#858A96", "#5E6270", "#DCDCD6", "#E9EEFD"),
-        "signature" => new("#171D2A", "#F2F0EA", "#C58B63", "#858D9C", "#5B6170", "#DDD7CA", "#F6EAE1"),
-        _ => new("#151515", "#F5F5F2", "#B8D96B", "#858585", "#55564F", "#DADAD2", "#F1F6E3")
-    };
 
     static Report()
     {
@@ -87,12 +95,13 @@ public static class Report
 
     private static Document Build(CheckResult r, ReportOptions o)
     {
-        var c = LookFor(o.Palette);
+        var c = new Look(o.Model, DocumentLook.For(o.Model, o.Palette), (o.Model.Logo ?? o.Logo) is { } logo && DocumentModel.PictureProblem(logo) == null ? logo : null);
         return Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.PageColor(c.Paper);
-            page.DefaultTextStyle(x => x.FontFamily("Inter").FontSize(9.5f).FontColor(c.Primary).LineHeight(1.4f));
+            page.PageColor(c.OnLetterhead ? White : c.Paper);
+            if (c.OnLetterhead) page.Background().AlignTop().AlignLeft().Element(e => Picture(e, c.Model.Letterhead!, c, false));
+            page.DefaultTextStyle(x => x.FontFamily(c.Model.TextFont).FontSize(9.5f).FontColor(c.Primary).LineHeight(1.4f));
             page.Header().Column(header =>
             {
                 header.Item().ShowOnce().Element(e => Cover(e, r, o, c));
@@ -103,48 +112,94 @@ public static class Report
                 column.Spacing(20);
                 Content(column, r, o, c);
             });
-            page.Footer().PaddingHorizontal(Side).PaddingBottom(22).BorderTop(.75f).BorderColor(c.Border).PaddingTop(8).DefaultTextStyle(x => x.FontSize(8).FontColor(c.Muted)).Row(row =>
+            page.Footer().PaddingHorizontal(Side).PaddingBottom(c.OnLetterhead ? c.Model.BottomMargin * 72 / 25.4f : 22).BorderTop(c.OnLetterhead ? 0 : .75f).BorderColor(c.Border).PaddingTop(8).DefaultTextStyle(x => x.FontSize(8).FontColor(c.Muted)).Row(row =>
             {
-                row.RelativeItem().Text(string.Join("  ·  ", new[] { o.Company }.Concat(o.Contacts.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))));
+                // The letterhead already has the contacts.
+                var contacts = c.OnLetterhead ? "" : string.Join("  ·  ", new[] { o.Company }.Concat(o.Contacts.Split(',', StringSplitOptions.TrimEntries)).Where(x => x != ""));
+                row.RelativeItem().Text(string.Join("\n", new[] { contacts, c.Model.Footer }.Where(line => line != "")));
                 row.ConstantItem(50).AlignRight().Text(t => { t.CurrentPageNumber().SemiBold().FontColor(c.Primary); t.Span(" / "); t.TotalPages(); });
             });
         })).WithMetadata(new DocumentMetadata { Title = $"{Title(o)}: {Name(r)}", Author = o.Company, Language = "it-IT" });
     }
 
-    private static void Cover(IContainer container, CheckResult r, ReportOptions o, Look c) => container.Background(c.Primary).Layers(layers =>
+    private static void Cover(IContainer container, CheckResult r, ReportOptions o, Look c)
     {
-        // The bands of the design system, kept to the right so the title stays clear.
-        layers.Layer().AlignRight().Width(250).Svg(size => FormattableString.Invariant($"""
-            <svg xmlns="http://www.w3.org/2000/svg" width="{size.Width}" height="{size.Height}" viewBox="0 0 {size.Width} {size.Height}"><g transform="translate({size.Width - 190} {size.Height - 220})">
-            <path d="M200 -80 H252 L-48 220 H-100 Z" fill="{c.Secondary}" fill-opacity="0.24"/><path d="M272 -80 H372 L72 220 H-28 Z" fill="{c.Accent}"/><path d="M392 -80 H412 L112 220 H92 Z" fill="#FFFFFF" fill-opacity="0.9"/></g></svg>
-            """));
-        layers.PrimaryLayer().PaddingHorizontal(Side).PaddingTop(30).PaddingBottom(26).Column(column =>
+        if (c.OnLetterhead)
         {
-            column.Item().Height(38).Row(row =>
+            container.PaddingTop(c.Model.TopMargin, Unit.Millimetre).PaddingHorizontal(Side).Column(column => Titles(column, false, 0));
+            return;
+        }
+        if (c.Model.Cover == CoverStyle.Semplice)
+        {
+            container.PaddingHorizontal(Side).PaddingTop(34).BorderBottom(2).BorderColor(c.Accent).PaddingBottom(18).Column(column =>
             {
-                if (o.Logo != null) row.AutoItem().Background(White).CornerRadius(6).Padding(6).Image(o.Logo).FitHeight();
-                else
-                {
-                    row.ConstantItem(42).AlignMiddle().Svg(Monogram(c.Accent, "#FFFFFF")).FitArea();
-                    row.RelativeItem().PaddingLeft(10).AlignMiddle().Column(brand =>
-                    {
-                        brand.Item().Text(o.Company.ToUpper(Italian)).FontFamily(Display).ExtraBold().FontSize(14).LineHeight(1.15f).FontColor(White);
-                        if (o.Company.Equals("By Stemo", StringComparison.OrdinalIgnoreCase)) brand.Item().Text("La tecnologia, resa utile.").FontSize(8.5f).FontColor(OnDark);
-                    });
-                }
+                Brand(column, o, c, false);
+                Titles(column, false, 0);
             });
-            column.Item().PaddingTop(30).Text(Title(o)).SemiBold().FontSize(10.5f).FontColor(c.Accent);
-            column.Item().PaddingTop(3).PaddingRight(215).Text(Name(r)).FontFamily(Display).ExtraBold().FontSize(27).LineHeight(1.15f).FontColor(White);
-            column.Item().PaddingTop(9).PaddingRight(215).Text(Intro(r, o)).FontSize(10.5f).FontColor(OnDark);
+            return;
+        }
+        var bands = c.Model.Cover == CoverStyle.Bande;
+        container.Background(c.Primary).Layers(layers =>
+        {
+            // The bands of the design system, kept to the right so the title stays clear.
+            if (bands) layers.Layer().AlignRight().Width(250).Svg(size => FormattableString.Invariant($"""
+                <svg xmlns="http://www.w3.org/2000/svg" width="{size.Width}" height="{size.Height}" viewBox="0 0 {size.Width} {size.Height}"><g transform="translate({size.Width - 190} {size.Height - 220})">
+                <path d="M200 -80 H252 L-48 220 H-100 Z" fill="{c.Secondary}" fill-opacity="0.24"/><path d="M272 -80 H372 L72 220 H-28 Z" fill="{c.Accent}"/><path d="M392 -80 H412 L112 220 H92 Z" fill="#FFFFFF" fill-opacity="0.9"/></g></svg>
+                """));
+            layers.PrimaryLayer().PaddingHorizontal(Side).PaddingTop(30).PaddingBottom(26).Column(column =>
+            {
+                Brand(column, o, c, true);
+                Titles(column, true, bands ? 215 : 0);
+            });
         });
-    });
 
-    private static void Running(IContainer container, CheckResult r, ReportOptions o, Look c) => container.PaddingHorizontal(Side).PaddingTop(24).BorderBottom(.75f).BorderColor(c.Border).PaddingBottom(9).Row(row =>
+        void Titles(ColumnDescriptor column, bool dark, float right)
+        {
+            column.Item().Text(Title(o)).SemiBold().FontSize(10.5f).FontColor(dark ? c.Colors.AccentOnPrimary : c.Colors.AccentOnPaper);
+            column.Item().PaddingTop(3).PaddingRight(right).Text(Name(r)).FontFamily(c.Display).ExtraBold().FontSize(27).LineHeight(1.15f).FontColor(dark ? White : c.Primary);
+            column.Item().PaddingTop(9).PaddingRight(right).Text(Intro(r, o)).FontSize(10.5f).FontColor(dark ? c.OnDark : c.Muted);
+        }
+    }
+
+    /// <summary>Logo, name and motto of the studio: whatever there is.</summary>
+    private static void Brand(ColumnDescriptor column, ReportOptions o, Look c, bool dark)
     {
-        row.ConstantItem(20).Height(17.9f).Svg(Monogram(c.Accent, c.Primary)).FitArea();
-        row.ConstantItem(170).PaddingLeft(7).AlignMiddle().Text(o.Company.ToUpper(Italian)).FontFamily(Display).ExtraBold().FontSize(9);
-        row.RelativeItem().AlignMiddle().AlignRight().Text($"{Title(o)}, {Name(r)}").FontSize(8.5f).FontColor(c.Muted).ClampLines(1);
-    });
+        var name = c.Logo == null || c.Model.LogoWithName ? o.Company.Trim() : "";
+        var words = name != "" || c.Model.Motto != "";
+        if (c.Logo == null && !words) return;
+        column.Item().PaddingBottom(30).Height(38).Row(row =>
+        {
+            if (c.Logo != null) row.ConstantItem(words ? 42 : 230).AlignLeft().AlignMiddle().Element(e => Picture(e, c.Logo, c, dark));
+            if (!words) return;
+            row.RelativeItem().PaddingLeft(c.Logo == null ? 0 : 10).AlignMiddle().Column(brand =>
+            {
+                if (name != "") brand.Item().Text(name.ToUpper(Italian)).FontFamily(c.Display).ExtraBold().FontSize(14).LineHeight(1.15f).ClampLines(1).FontColor(dark ? White : c.Primary);
+                if (c.Model.Motto != "") brand.Item().Text(c.Model.Motto).FontSize(8.5f).ClampLines(1).FontColor(dark ? c.OnDark : c.Muted);
+            });
+        });
+    }
+
+    /// <summary>An SVG with {accento} and {inchiostro} suits any background; the others get a white plate on the dark ones.</summary>
+    private static void Picture(IContainer container, byte[] picture, Look c, bool dark)
+    {
+        var svg = DocumentModel.IsSvg(picture);
+        var drawing = svg ? Encoding.UTF8.GetString(picture) : "";
+        if (dark && !drawing.Contains("{inchiostro}")) container = container.Background(White).CornerRadius(5).Padding(5);
+        if (svg) container.Svg(drawing.Replace("{accento}", c.Accent).Replace("{inchiostro}", dark ? White : c.Primary)).FitArea();
+        else container.Image(picture).FitArea();
+    }
+
+    private static void Running(IContainer container, CheckResult r, ReportOptions o, Look c)
+    {
+        if (c.OnLetterhead) { container.Height(c.Model.TopMargin, Unit.Millimetre); return; }
+        container.PaddingHorizontal(Side).PaddingTop(24).BorderBottom(.75f).BorderColor(c.Border).PaddingBottom(9).Row(row =>
+        {
+            var withName = c.Logo == null || c.Model.LogoWithName;
+            if (c.Logo != null) row.ConstantItem(withName ? 20 : 170).Height(17.9f).AlignLeft().Element(e => Picture(e, c.Logo, c, false));
+            if (withName) row.ConstantItem(170).PaddingLeft(c.Logo == null ? 0 : 7).AlignMiddle().Text(o.Company.ToUpper(Italian)).FontFamily(c.Display).ExtraBold().FontSize(9);
+            row.RelativeItem().AlignMiddle().AlignRight().Text($"{Title(o)}, {Name(r)}").FontSize(8.5f).FontColor(c.Muted).ClampLines(1);
+        });
+    }
 
     // ---- Content
 
@@ -204,12 +259,12 @@ public static class Report
 
         void Point(Action<Action<IContainer>> add, int n, string color, string title, string text, string? where, string area, Finding? technical) => add(e => e.Background(White).Border(.75f).BorderColor(c.Border).CornerRadius(8).PaddingVertical(11).PaddingHorizontal(14).Row(row =>
         {
-            row.ConstantItem(30).Column(x => x.Item().Width(21).Height(21).Background(color).CornerRadius(6).AlignCenter().AlignMiddle().Text(n.ToString()).FontFamily(Display).ExtraBold().FontSize(9.5f).LineHeight(1).FontColor(White));
+            row.ConstantItem(30).Column(x => x.Item().Width(21).Height(21).Background(color).CornerRadius(6).AlignCenter().AlignMiddle().Text(n.ToString()).FontFamily(c.Display).ExtraBold().FontSize(9.5f).LineHeight(1).FontColor(White));
             row.RelativeItem().Column(x =>
             {
                 x.Item().Row(top =>
                 {
-                    top.RelativeItem().Text(title).FontFamily(Display).Bold().FontSize(11);
+                    top.RelativeItem().Text(title).FontFamily(c.Display).Bold().FontSize(11);
                     top.AutoItem().PaddingLeft(10).AlignMiddle().Text(area).FontSize(8).FontColor(c.Muted);
                 });
                 x.Item().PaddingTop(1).Text(text);
@@ -269,11 +324,11 @@ public static class Report
         row.RelativeItem(2).Background(c.Primary).CornerRadius(12).Padding(18).Column(x =>
         {
             var (big, text) = fix > 0 ? (fix, fix == 1 ? "punto da correggere" : "punti da correggere") : judge > 0 ? (judge, judge == 1 ? "punto da valutare" : "punti da valutare") : (0, "punti aperti");
-            x.Item().Text(big.ToString()).FontFamily(Display).ExtraBold().FontSize(42).LineHeight(1).FontColor(c.Accent);
+            x.Item().Text(big.ToString()).FontFamily(c.Display).ExtraBold().FontSize(42).LineHeight(1).FontColor(c.Colors.AccentOnPrimary);
             x.Item().PaddingTop(2).Text(text).SemiBold().FontSize(11).FontColor(White);
             x.Item().PaddingTop(10).Text(t =>
             {
-                t.DefaultTextStyle(s => s.FontColor(OnDark));
+                t.DefaultTextStyle(s => s.FontColor(c.OnDark));
                 if (fix > 0) { t.Span(judge.ToString()).SemiBold().FontColor(White); t.Span(" da valutare   "); }
                 t.Span(r.Passed.Count.ToString()).SemiBold().FontColor(White);
                 t.Span(" a posto");
@@ -286,7 +341,7 @@ public static class Report
     private static void Areas(IContainer container, CheckResult r, Look c) => container.Column(all =>
     {
         // Copper and amber would look the same in a bar.
-        var fine = c.Accent == "#C58B63" ? c.Secondary : c.Accent;
+        var fine = c.Colors.Good;
         all.Item().Element(e => Heading(e, "Area per area", null, c));
         all.Item().Element(e => Card(e, c)).Column(card =>
         {
@@ -341,12 +396,12 @@ public static class Report
             row.Spacing(14);
             void Side(string label, CheckResult r, int n, bool now) => row.RelativeItem().Background(now ? c.Accent : White).Border(.75f).BorderColor(now ? c.Accent : c.Border).CornerRadius(12).Padding(16).Row(card =>
             {
-                // On the blue the dark text would be hard to read.
-                var ink = now && c.Accent == "#4778E8" ? "#FFFFFF" : c.Primary;
-                card.AutoItem().Text(n.ToString()).FontFamily(Display).ExtraBold().FontSize(38).LineHeight(1).FontColor(ink);
+                // On a dark accent the dark text would be hard to read.
+                var ink = now ? c.Colors.OnAccent : c.Primary;
+                card.AutoItem().Text(n.ToString()).FontFamily(c.Display).ExtraBold().FontSize(38).LineHeight(1).FontColor(ink);
                 card.RelativeItem().PaddingLeft(12).AlignMiddle().Column(t =>
                 {
-                    t.Item().Text(label).FontFamily(Display).Bold().FontSize(12).FontColor(ink);
+                    t.Item().Text(label).FontFamily(c.Display).Bold().FontSize(12).FontColor(ink);
                     t.Item().Text($"{(n == 1 ? "tipo di problema" : "tipi di problema")}, {r.When.ToString("d MMMM yyyy", Italian)}").FontSize(8.5f).FontColor(ink);
                 });
             });
@@ -368,7 +423,7 @@ public static class Report
 
     private static void Heading(IContainer container, string text, string? below, Look c) => container.PaddingBottom(8).Column(x =>
     {
-        x.Item().Text(text).FontFamily(Display).ExtraBold().FontSize(14);
+        x.Item().Text(text).FontFamily(c.Display).ExtraBold().FontSize(14);
         if (below != null) x.Item().Text(below).FontColor(c.Muted);
     });
 
@@ -378,16 +433,10 @@ public static class Report
     {
         // The accent is too light for a thin line on paper: a full shape carries it.
         var back = good ? c.Accent : bad ? Red : c.Border;
-        var line = good ? (c.Accent == "#4778E8" ? "#FFFFFF" : c.Primary) : bad ? "#FFFFFF" : c.Muted;
+        var line = good ? c.Colors.OnAccent : bad ? "#FFFFFF" : c.Muted;
         var path = good ? "M4.5 8.4L7 10.8L11.6 5.6" : bad ? "M5.3 5.3L10.7 10.7M10.7 5.3L5.3 10.7" : "M5 8H11";
         return $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4.5" fill="{back}"/><path d="{path}" fill="none" stroke="{line}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>""";
     }
-
-    private static string Monogram(string accent, string primary) => $"""
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 125"><g fill-rule="evenodd">
-        <path d="M49 53L67 73L91 74L97 78L96 87L79 109L99 109L121 81L121 68L116 61L110 58L85 53Z M30 32L38 42L47 38L58 38L68 40L112 40L99 23L92 19L43 19L39 20Z" fill="{accent}"/>
-        <path d="M22 43L13 56L12 63L14 69L51 108L69 109L76 100L61 89L26 51Z" fill="{primary}"/></g></svg>
-        """;
 
     private static string? Where(CheckResult r, IEnumerable<Place> places)
     {

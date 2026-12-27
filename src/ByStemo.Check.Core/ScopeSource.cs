@@ -6,7 +6,8 @@ namespace ByStemo.Check.Core;
 
 public record ScopeFeature(string Name, string Priority);
 public record Consultation(int Id, string Title, string Client, string Type, string? Website, DateTime Updated, IReadOnlyList<ScopeFeature> Features);
-public record CompanyData(string Name, string Contacts, string? Logo);
+/// <summary>The model is an id of the library that the two programs share. Null when that Scope has none.</summary>
+public record CompanyData(string Name, string Contacts, string? Logo, string? Model = null);
 
 /// <summary>Reads the archive of ByStemo Scope. It is opened read only: Check never writes there.</summary>
 public static class ScopeSource
@@ -42,7 +43,7 @@ public static class ScopeSource
         string Of(string name) => json.RootElement.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
         var vat = Of("CompanyVat");
         var contacts = new[] { Of("CompanyAddress"), vat == "" ? "" : "P. IVA " + vat, Of("CompanyEmail"), Of("CompanyPhone"), Of("CompanyWebsite") }.Where(x => x != "");
-        return new(Of("CompanyName"), string.Join(", ", contacts), Of("CompanyLogoPath") is { Length: > 0 } logo && File.Exists(logo) ? logo : null);
+        return new(Of("CompanyName"), string.Join(", ", contacts), Of("CompanyLogoPath") is { Length: > 0 } logo && File.Exists(logo) ? logo : null, Of("DocumentModel") is { Length: > 0 } model ? model : null);
     });
 
     /// <summary>The consultation of the same client, when there is no doubt.</summary>

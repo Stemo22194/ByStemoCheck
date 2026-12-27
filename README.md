@@ -9,7 +9,7 @@ Check guarda e basta: non modifica i file, non invia form e non prova ad aggirar
 1. **Scegli cosa controllare:** un sito online, una cartella o un progetto Forge.
 2. **Leggi i risultati:** la pagina a sinistra, i punti numerati a destra. Un clic mostra il punto esatto, da computer o da telefono.
 3. **Correggi e premi Ricontrolla:** vedi cosa è risolto e cosa è nuovo.
-4. **Prepara il rapporto:** un PDF per il cliente, un confronto prima e dopo o un elenco tecnico per te.
+4. **Prepara il rapporto:** un PDF per il cliente, un confronto prima e dopo o un elenco tecnico per te. Il modello è neutro e si può personalizzare o sostituire con la propria carta intestata.
 
 Se usi Scope, Check verifica anche se nel sito c'è ciò che hai concordato con il cliente.
 
@@ -37,3 +37,11 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
 Le pagine si aprono con Microsoft Edge WebView2, già presente in Windows 11.
 
 Impostazioni, controlli e registro degli errori stanno in `%APPDATA%\ByStemo\Check`. La variabile `BYSTEMO_CHECK_DATA` sposta tutto in un'altra cartella, per le prove. `BYSTEMO_FORGE_DATA` e `BYSTEMO_SCOPE_DATA` fanno lo stesso per i dati di Forge e di Scope, che Check legge soltanto.
+
+## Licenza
+
+Copyright 2026 By Stemo. Il codice è distribuito con licenza [Apache 2.0](LICENSE): si può usare, modificare e vendere, conservando licenza e crediti. Nome, logo e motto By Stemo sono esclusi: le regole sono in [MARCHIO.md](MARCHIO.md). Componenti di altri autori e relative licenze sono in [NOTICE](NOTICE) e nella cartella [licenze](licenze).
+
+### QuestPDF non è open source
+
+I PDF sono creati con [QuestPDF](https://www.questpdf.com/license/), che ha una licenza propria. È gratuita per privati e aziende sotto 1 milione di dollari di ricavi annui e per i progetti open source con licenza riconosciuta; restano esclusi, tra gli altri, enti pubblici e società quotate. Chi riusa il codice deve verificare la propria situazione: vale il testo in [licenze/QuestPDF.md](licenze/QuestPDF.md).

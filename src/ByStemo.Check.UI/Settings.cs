@@ -13,6 +13,8 @@ public static class AppPaths
     /// <summary>Browser files are bulky and disposable, so they stay out of the roaming folder.</summary>
     public static string Cache { get; } = Moved != null ? Path.Combine(Moved, "cache") : Under(Environment.SpecialFolder.LocalApplicationData, "Check");
     public static string Documents { get; } = Moved != null ? Path.Combine(Moved, "documenti") : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    /// <summary>The document models, shared with Scope.</summary>
+    public static string Models { get; } = Moved != null ? Path.Combine(Moved, "Modelli") : Under(Environment.SpecialFolder.ApplicationData, "Modelli");
     /// <summary>The archive of Scope. Only read.</summary>
     public static string Scope { get; } = Path.Combine(Environment.GetEnvironmentVariable("BYSTEMO_SCOPE_DATA") is { Length: > 0 } scope ? scope : Under(Environment.SpecialFolder.ApplicationData, "Scope"), "data.db");
     /// <summary>Where Forge keeps its list of projects. Only read.</summary>
@@ -43,9 +45,11 @@ public class Settings
 {
     public string Palette { get; set; } = "dynamic";
     public bool Dark { get; set; }
-    public string Company { get; set; } = "By Stemo";
+    public string Company { get; set; } = "";
     public string Contacts { get; set; } = "";
     public string? Logo { get; set; }
+    /// <summary>Id of the document model. Null in settings written before models existed.</summary>
+    public string? DocumentModel { get; set; }
     public string ReportPalette { get; set; } = "dynamic";
     public string? ForgeProgram { get; set; }
     public string Reports { get; set; } = Path.Combine(AppPaths.Documents, "ByStemo Check", "Rapporti");
@@ -56,13 +60,25 @@ public class Settings
     public double Height { get; set; } = 860;
     public bool Maximized { get; set; }
 
+    public byte[]? ReadLogo()
+    {
+        if (string.IsNullOrEmpty(Logo)) return null;
+        try { return File.ReadAllBytes(Logo); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("Logo non leggibile", ex); return null; }
+    }
+
     private static string FilePath => Path.Combine(AppPaths.Data, "impostazioni.json");
 
     public static Settings Load()
     {
         try
         {
-            if (File.Exists(FilePath) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) is { } read) return read;
+            if (File.Exists(FilePath) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) is { } read)
+            {
+                // Before models existed the report was always that of By Stemo.
+                read.DocumentModel ??= Core.ModelLibrary.FirstChoice(read.Company);
+                return read;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log.Write("Impostazioni non leggibili: uso i valori iniziali", ex); }
         return new();

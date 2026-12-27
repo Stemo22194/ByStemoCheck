@@ -24,6 +24,14 @@ public partial class SettingsWindow : Window
         DarkCheck.IsChecked = Skin.Dark;
         (CompanyBox.Text, ContactsBox.Text, FolderBox.Text) = (Settings.Company, Settings.Contacts, Settings.Reports);
         ShowLogo();
+        Models.Documents = new[] { "Rapporto" };
+        Models.Renderer = () =>
+        {
+            var options = new Core.ReportOptions { Company = CompanyBox.Text.Trim(), Contacts = ContactsBox.Text.Trim(), Logo = Settings.ReadLogo(), Palette = Settings.ReportPalette };
+            return (model, _) => { options.Model = model; return Core.Report.Pages(UI.Models.SampleResult.Create(), options)[0]; };
+        };
+        Models.Show(App.Models, Settings.Company, Settings.DocumentModel);
+        Models.Changed += () => Settings.DocumentModel = Models.Selected.Id;
         ScopeButton.Visibility = System.IO.File.Exists(AppPaths.Scope) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -35,6 +43,7 @@ public partial class SettingsWindow : Window
             if (data.Name != "") CompanyBox.Text = data.Name;
             if (data.Contacts != "") ContactsBox.Text = data.Contacts;
             if (data.Logo != null) { Settings.Logo = data.Logo; ShowLogo(); }
+            if (data.Model != null) Models.Show(App.Models, CompanyBox.Text, data.Model);
         }
         catch (Core.CheckException ex) { MessageBox.Show(this, ex.Message, "ByStemo Check", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
@@ -51,7 +60,7 @@ public partial class SettingsWindow : Window
 
     private void Logo_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Immagini|*.png;*.jpg;*.jpeg", Title = "Scegli il logo" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Immagini|*.png;*.jpg;*.jpeg;*.svg", Title = "Scegli il logo" };
         if (dialog.ShowDialog(this) == true) { Settings.Logo = dialog.FileName; ShowLogo(); }
     }
 
@@ -64,7 +73,7 @@ public partial class SettingsWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        Settings.Company = CompanyBox.Text.Trim() is { Length: > 0 } name ? name : "By Stemo";
+        Settings.Company = CompanyBox.Text.Trim();
         Settings.Contacts = ContactsBox.Text.Trim();
         Settings.Save();
     }

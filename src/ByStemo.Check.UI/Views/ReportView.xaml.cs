@@ -37,6 +37,29 @@ public partial class ReportView : UserControl
         (_target, _result) = (result.Target, result);
         AgreedCheck.Visibility = result.Agreed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         FillBefore(result);
+        FillModels();
+        Draw();
+    }
+
+    private void FillModels()
+    {
+        _filling = true;
+        ModelBox.Items.Clear();
+        foreach (var model in App.Models.List(App.Settings.Company, App.Settings.DocumentModel))
+            ModelBox.Items.Add(new ComboBoxItem { Content = model.Name, Tag = model, IsSelected = model.Id == App.Settings.DocumentModel });
+        if (ModelBox.SelectedItem == null) ModelBox.SelectedIndex = 0;
+        PaletteArea.Visibility = Model.FollowsPalette ? Visibility.Visible : Visibility.Collapsed;
+        _filling = false;
+    }
+
+    private DocumentModel Model => (ModelBox.SelectedItem as ComboBoxItem)?.Tag as DocumentModel ?? DocumentModel.Standard();
+
+    private void Model_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling) return;
+        App.Settings.DocumentModel = Model.Id;
+        App.Settings.Save();
+        PaletteArea.Visibility = Model.FollowsPalette ? Visibility.Visible : Visibility.Collapsed;
         Draw();
     }
 
@@ -57,15 +80,11 @@ public partial class ReportView : UserControl
 
     private ReportOptions Options()
     {
-        byte[]? logo = null;
-        if (App.Settings.Logo is { Length: > 0 } file)
-            try { logo = File.ReadAllBytes(file); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("Logo non leggibile", ex); }
         return new()
         {
             ForClient = ClientRadio.IsChecked == true, FirstMeeting = MeetingRadio.IsChecked == true, Passed = PassedCheck.IsChecked == true, Ignored = IgnoredCheck.IsChecked == true,
             Agreed = AgreedCheck.IsChecked == true, Before = ClientRadio.IsChecked == true ? Before : null, Palette = App.Settings.ReportPalette,
-            Note = NoteBox.Text, Company = App.Settings.Company, Contacts = App.Settings.Contacts, Logo = logo
+            Note = NoteBox.Text, Company = App.Settings.Company, Contacts = App.Settings.Contacts, Logo = App.Settings.ReadLogo(), Model = Model
         };
     }
 
@@ -81,7 +100,7 @@ public partial class ReportView : UserControl
             Log.Write("Anteprima del rapporto non riuscita", ex);
             if (turn != _turn) return;
             Sheets.Children.Clear();
-            Sheets.Children.Add(Ui.Label("L'anteprima non è riuscita. Se hai scelto un logo, controlla che sia un'immagine PNG o JPG.", "Muted"));
+            Sheets.Children.Add(Ui.Label("L'anteprima non è riuscita. Se hai scelto un logo, controlla che sia un'immagine PNG, JPG o SVG.", "Muted"));
             return;
         }
         if (turn != _turn) return;
