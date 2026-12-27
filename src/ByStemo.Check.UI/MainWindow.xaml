@@ -6,7 +6,7 @@
         xmlns:views="clr-namespace:ByStemo.Check.UI.Views"
         Title="ByStemo Check" Icon="/ByStemo.Check;component/Resources/AppIcon.ico" MinWidth="1060" MinHeight="620" WindowStartupLocation="CenterScreen" Style="{StaticResource AppWindow}">
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
         <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,1" Padding="12,0">
             <DockPanel LastChildFill="True">
@@ -37,7 +37,9 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1" Background="{DynamicResource color-panel}">
+        <views:UpdateBar Grid.Row="1"/>
+
+        <Grid Grid.Row="2" Background="{DynamicResource color-panel}">
             <!-- Visits the sites. It stays here because the browser does not draw outside a window. -->
             <b:Visitor x:Name="Visitor" Width="1" Height="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False"/>
             <views:HomeView x:Name="Home"/>
