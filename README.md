@@ -44,7 +44,7 @@ All'apertura Check chiede a GitHub se c'è una versione più recente e, se c'è,
 
 L'avviso compare quando su GitHub c'è una release con:
 
-- un tag più alto della versione installata, per esempio `v0.4`, uguale a `<Version>` nel progetto UI e a `MyAppVersion` nello script dell'installer;
+- un tag più alto della versione installata, per esempio `v1.0`, uguale a `<Version>` nel progetto UI e a `MyAppVersion` nello script dell'installer;
 - l'installer `ByStemo.Check-Setup-….exe` allegato;
 - "pre-release" non selezionato, dalla 1.0 in poi. Prima della 1.0 valgono anche le pre-release.
 
